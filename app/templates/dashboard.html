@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard &middot; Bengaluru EV Charging{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Dashboard</h1>
+    <p class="text-muted mb-0">
+      Live overview of Bengaluru Urban EV charging stations, reservations, and energy delivered.
+    </p>
+  </div>
+  <span class="badge text-bg-light border text-muted px-3 py-2">
+    Source: PostgreSQL (ev_charging)
+  </span>
+</div>
+
+{% if db_error %}
+  <div class="alert alert-danger shadow-sm" role="alert">
+    <h2 class="h5 alert-heading mb-2">Unable to load dashboard data</h2>
+    <p class="mb-2">{{ db_error }}</p>
+    <p class="small text-muted mb-0">
+      Please confirm PostgreSQL is running and required environment variables are configured, then
+      <a href="{{ url_for('dashboard') }}" class="alert-link">try again</a> or check
+      <a href="{{ url_for('health') }}" class="alert-link">/health</a>.
+    </p>
+  </div>
+{% else %}
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="card stat-card stat-stations h-100">
+        <div class="card-body">
+          <div class="text-muted small text-uppercase fw-semibold mb-2">Total Stations</div>
+          <div class="stat-value text-dark">{{ stats.total_stations }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="card stat-card stat-points h-100">
+        <div class="card-body">
+          <div class="text-muted small text-uppercase fw-semibold mb-2">Total Charging Points</div>
+          <div class="stat-value text-dark">{{ stats.total_charging_points }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="card stat-card stat-operational h-100">
+        <div class="card-body">
+          <div class="text-muted small text-uppercase fw-semibold mb-2">Operational Points</div>
+          <div class="stat-value text-success">{{ stats.operational_charging_points }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="card stat-card stat-energy h-100">
+        <div class="card-body">
+          <div class="text-muted small text-uppercase fw-semibold mb-2">Total Energy Delivered</div>
+          <div class="stat-value text-dark">
+            {{ "%.2f"|format(stats.total_energy_kwh) }} <span class="fs-6 fw-normal text-muted">kWh</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+      <h2 class="h5 mb-0 fw-semibold">Reservations by Status</h2>
+      {% set total_reservations = stats.reservations_by_status.BOOKED + stats.reservations_by_status.COMPLETED + stats.reservations_by_status.CANCELLED %}
+      <span class="text-muted small">Total: {{ total_reservations }}</span>
+    </div>
+    <div class="card-body">
+      <div class="row g-3 text-center">
+        <div class="col-12 col-md-4">
+          <div class="p-3 rounded border bg-light h-100">
+            <span class="badge status-badge-booked mb-2 px-3 py-2">BOOKED</span>
+            <div class="stat-value text-dark">{{ stats.reservations_by_status.BOOKED }}</div>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="p-3 rounded border bg-light h-100">
+            <span class="badge status-badge-completed mb-2 px-3 py-2">COMPLETED</span>
+            <div class="stat-value text-dark">{{ stats.reservations_by_status.COMPLETED }}</div>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="p-3 rounded border bg-light h-100">
+            <span class="badge status-badge-cancelled mb-2 px-3 py-2">CANCELLED</span>
+            <div class="stat-value text-dark">{{ stats.reservations_by_status.CANCELLED }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

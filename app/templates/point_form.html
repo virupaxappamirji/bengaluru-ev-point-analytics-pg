@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}
+  {% if point %}Edit Charging Point{% else %}Add Charging Point{% endif %} &middot; Bengaluru EV Charging
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-7">
+    <h1 class="h3 fw-bold mb-1">
+      {% if point %}Edit Charging Point #{{ point.point_id }}{% else %}Add Charging Point{% endif %}
+    </h1>
+    {% if station %}
+      <p class="text-muted mb-3">Station: {{ station.name }}</p>
+    {% endif %}
+
+    {% if station %}
+      <div class="card border-0 shadow-sm">
+        <div class="card-body">
+          <form method="post" novalidate>
+            <div class="mb-3">
+              <label for="connector_type" class="form-label fw-semibold">Connector Type</label>
+              <select id="connector_type" name="connector_type" class="form-select" required>
+                {% for ctype in connector_types %}
+                  <option value="{{ ctype }}" {% if form_data.get('connector_type') == ctype %}selected{% endif %}>
+                    {{ ctype }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-3">
+              <label for="power_kw" class="form-label fw-semibold">Power (kW)</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                max="9999.99"
+                id="power_kw"
+                name="power_kw"
+                required
+                value="{{ form_data.get('power_kw', '') }}"
+                class="form-control"
+              >
+            </div>
+            <div class="mb-3">
+              <label for="operational_status" class="form-label fw-semibold">Operational Status</label>
+              <select id="operational_status" name="operational_status" class="form-select" required>
+                {% for st in operational_statuses %}
+                  <option value="{{ st }}" {% if form_data.get('operational_status') == st %}selected{% endif %}>
+                    {{ st }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-primary">
+                {% if point %}Save Changes{% else %}Add Charging Point{% endif %}
+              </button>
+              <a
+                href="{{ url_for('stations.station_detail', station_id=station.station_id) }}"
+                class="btn btn-outline-secondary"
+              >Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

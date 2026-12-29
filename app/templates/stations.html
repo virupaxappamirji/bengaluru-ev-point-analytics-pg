@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Stations &middot; Bengaluru EV Charging{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Charging Stations</h1>
+    <p class="text-muted mb-0">Browse stations across Bengaluru Urban and manage charging points.</p>
+  </div>
+  <a href="{{ url_for('stations.create_station') }}" class="btn btn-primary">+ Add Station</a>
+</div>
+
+{% if db_error %}
+  <div class="alert alert-danger shadow-sm" role="alert">
+    <strong>Unable to load stations.</strong> {{ db_error }}
+  </div>
+{% else %}
+  <form method="get" action="{{ url_for('stations.list_stations') }}" class="card border-0 shadow-sm mb-4">
+    <div class="card-body d-flex flex-column flex-sm-row align-items-sm-end gap-3">
+      <div class="flex-grow-1">
+        <label for="locality" class="form-label fw-semibold mb-1">Filter by Locality</label>
+        <select name="locality" id="locality" class="form-select">
+          <option value="">All localities</option>
+          {% for loc in localities %}
+            <option value="{{ loc }}" {% if loc == selected_locality %}selected{% endif %}>{{ loc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary">Apply Filter</button>
+        {% if selected_locality %}
+          <a href="{{ url_for('stations.list_stations') }}" class="btn btn-outline-secondary">Clear</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  {% if stations %}
+    <div class="row g-3">
+      {% for station in stations %}
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <h2 class="h5 fw-semibold mb-0">{{ station.name }}</h2>
+                <span class="badge text-bg-light border">{{ station.locality }}</span>
+              </div>
+              <p class="text-muted small mb-3">{{ station.address }}</p>
+
+              <div class="d-flex gap-2 mb-3 flex-wrap">
+                <span class="badge text-bg-secondary">
+                  Total Points: {{ station.total_points }}
+                </span>
+                {% if station.operational_points > 0 %}
+                  <span class="badge status-badge-completed">
+                    Operational: {{ station.operational_points }}
+                  </span>
+                {% else %}
+                  <span class="badge status-badge-cancelled">
+                    Operational: 0
+                  </span>
+                {% endif %}
+              </div>
+
+              <div class="mt-auto d-flex gap-2">
+                <a
+                  href="{{ url_for('stations.station_detail', station_id=station.station_id) }}"
+                  class="btn btn-sm btn-primary"
+                >View Details &amp; Slots</a>
+                <a
+                  href="{{ url_for('stations.edit_station', station_id=station.station_id) }}"
+                  class="btn btn-sm btn-outline-secondary"
+                >Edit</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="alert alert-info">No charging stations found for the selected filter.</div>
+  {% endif %}
+{% endif %}
+{% endblock %}

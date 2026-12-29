@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Record Charging Session &middot; Bengaluru EV Charging{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-7">
+    <h1 class="h3 fw-bold mb-3">Record Completed Charging Session</h1>
+
+    {% if db_error %}
+      <div class="alert alert-danger shadow-sm" role="alert">
+        <strong>Unable to load reservation.</strong> {{ db_error }}
+      </div>
+    {% elif reservation %}
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+          <div class="row g-2 small">
+            <div class="col-sm-6"><strong>Reservation:</strong> #{{ reservation.reservation_id }}</div>
+            <div class="col-sm-6"><strong>User:</strong> {{ reservation.full_name }}</div>
+            <div class="col-sm-6"><strong>Station:</strong> {{ reservation.station_name }} ({{ reservation.locality }})</div>
+            <div class="col-sm-6"><strong>Point:</strong> #{{ reservation.point_id }} ({{ reservation.connector_type }})</div>
+            <div class="col-12">
+              <strong>Reserved Slot:</strong>
+              {{ reservation.slot_start.strftime('%Y-%m-%d %H:%M') }} &ndash;
+              {{ reservation.slot_end.strftime('%Y-%m-%d %H:%M') }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm">
+        <div class="card-body">
+          <form method="post" novalidate>
+            <div class="mb-3">
+              <label for="start_time" class="form-label fw-semibold">Session Start Time</label>
+              <input
+                type="datetime-local"
+                id="start_time"
+                name="start_time"
+                required
+                value="{{ form_data.get('start_time', '') }}"
+                class="form-control"
+              >
+            </div>
+            <div class="mb-3">
+              <label for="end_time" class="form-label fw-semibold">Session End Time</label>
+              <input
+                type="datetime-local"
+                id="end_time"
+                name="end_time"
+                required
+                value="{{ form_data.get('end_time', '') }}"
+                class="form-control"
+              >
+              <div class="form-text">
+                Must fit within {{ reservation.slot_start.strftime('%Y-%m-%d %H:%M') }} &ndash;
+                {{ reservation.slot_end.strftime('%Y-%m-%d %H:%M') }}.
+              </div>
+            </div>
+            <div class="mb-3">
+              <label for="energy_kwh" class="form-label fw-semibold">Energy Delivered (kWh)</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                max="999999.99"
+                id="energy_kwh"
+                name="energy_kwh"
+                required
+                value="{{ form_data.get('energy_kwh', '') }}"
+                class="form-control"
+              >
+            </div>
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-success">Complete &amp; Save Session</button>
+              <a href="{{ url_for('reservations.list_reservations') }}" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

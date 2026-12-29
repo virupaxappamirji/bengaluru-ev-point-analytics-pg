@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}New Reservation &middot; Bengaluru EV Charging{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-7">
+    <h1 class="h3 fw-bold mb-1">Reserve a Charging Slot</h1>
+    <p class="text-muted mb-3">
+      Each reservation covers one exact hour on an operational charging point (Bengaluru local time).
+    </p>
+
+    {% if db_error %}
+      <div class="alert alert-danger shadow-sm" role="alert">
+        <strong>Unable to load booking options.</strong> {{ db_error }}
+      </div>
+    {% else %}
+      <div class="card border-0 shadow-sm">
+        <div class="card-body">
+          <form method="post" novalidate>
+            <div class="mb-3">
+              <label for="user_id" class="form-label fw-semibold">EV User</label>
+              <select id="user_id" name="user_id" class="form-select" required>
+                <option value="">Select a demo EV user</option>
+                {% for u in users %}
+                  <option value="{{ u.user_id }}" {% if form_data.get('user_id')|string == u.user_id|string %}selected{% endif %}>
+                    {{ u.full_name }} ({{ u.email }})
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label for="point_id" class="form-label fw-semibold">Charging Point</label>
+              <select id="point_id" name="point_id" class="form-select" required>
+                <option value="">Select a charging point</option>
+                {% for p in points %}
+                  <option value="{{ p.point_id }}" {% if form_data.get('point_id')|string == p.point_id|string %}selected{% endif %}>
+                    Point #{{ p.point_id }} &mdash; {{ p.station_name }} ({{ p.connector_type }}, {{ "%.2f"|format(p.power_kw) }} kW)
+                    {% if p.operational_status != 'OPERATIONAL' %} [OUT_OF_SERVICE]{% endif %}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label for="slot_start" class="form-label fw-semibold">Slot Start (exact hour)</label>
+              <input
+                type="datetime-local"
+                id="slot_start"
+                name="slot_start"
+                step="3600"
+                required
+                value="{{ form_data.get('slot_start', '') }}"
+                class="form-control"
+              >
+              <div class="form-text">Minutes must be <code>00</code> (e.g., 2026-12-30 10:00).</div>
+            </div>
+
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-primary">Confirm Reservation</button>
+              <a href="{{ url_for('reservations.list_reservations') }}" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

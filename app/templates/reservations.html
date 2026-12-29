@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Reservations &middot; Bengaluru EV Charging{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Reservations</h1>
+    <p class="text-muted mb-0">Manage bookings, cancellations, and completed charging sessions.</p>
+  </div>
+  <a href="{{ url_for('reservations.create_reservation') }}" class="btn btn-primary">+ New Reservation</a>
+</div>
+
+{% if db_error %}
+  <div class="alert alert-danger shadow-sm" role="alert">
+    <strong>Unable to load reservations.</strong> {{ db_error }}
+  </div>
+{% else %}
+  <form method="get" action="{{ url_for('reservations.list_reservations') }}" class="card border-0 shadow-sm mb-4">
+    <div class="card-body d-flex flex-column flex-sm-row align-items-sm-end gap-3">
+      <div>
+        <label for="status" class="form-label fw-semibold mb-1">Filter by Status</label>
+        <select name="status" id="status" class="form-select">
+          <option value="">All statuses</option>
+          {% for st in statuses %}
+            <option value="{{ st }}" {% if st == selected_status %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary">Apply Filter</button>
+        {% if selected_status %}
+          <a href="{{ url_for('reservations.list_reservations') }}" class="btn btn-outline-secondary">Clear</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+      {% if reservations %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>ID</th>
+                <th>EV User</th>
+                <th>Station</th>
+                <th>Point</th>
+                <th>Slot Start</th>
+                <th>Status</th>
+                <th>Session</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in reservations %}
+                <tr>
+                  <td class="fw-semibold">#{{ r.reservation_id }}</td>
+                  <td>{{ r.full_name }}</td>
+                  <td>
+                    <a href="{{ url_for('stations.station_detail', station_id=r.station_id) }}">
+                      {{ r.station_name }}
+                    </a>
+                    <div class="small text-muted">{{ r.locality }}</div>
+                  </td>
+                  <td>#{{ r.point_id }} ({{ r.connector_type }})</td>
+                  <td>{{ r.slot_start.strftime('%Y-%m-%d %H:%M') }}</td>
+                  <td>
+                    {% if r.status == 'BOOKED' %}
+                      <span class="badge status-badge-booked">BOOKED</span>
+                    {% elif r.status == 'COMPLETED' %}
+                      <span class="badge status-badge-completed">COMPLETED</span>
+                    {% else %}
+                      <span class="badge status-badge-cancelled">CANCELLED</span>
+                    {% endif %}
+                  </td>
+                  <td class="small">
+                    {% if r.session_id %}
+                      <div>{{ r.start_time.strftime('%H:%M') }}&ndash;{{ r.end_time.strftime('%H:%M') }}</div>
+                      <div class="fw-semibold">{{ "%.2f"|format(r.energy_kwh) }} kWh</div>
+                    {% else %}
+                      <span class="text-muted">&mdash;</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end">
+                    {% if r.status == 'BOOKED' %}
+                      <div class="d-inline-flex gap-2">
+                        <a
+                          href="{{ url_for('reservations.complete_reservation', reservation_id=r.reservation_id) }}"
+                          class="btn btn-sm btn-success"
+                        >Record Session</a>
+                        <form
+                          method="post"
+                          action="{{ url_for('reservations.cancel_reservation', reservation_id=r.reservation_id) }}"
+                          onsubmit="return confirm('Cancel reservation #{{ r.reservation_id }} and release this slot?');"
+                        >
+                          <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                        </form>
+                      </div>
+                    {% else %}
+                      <span class="text-muted small">No actions</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="p-3 text-muted">No reservations found for the selected filter.</div>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

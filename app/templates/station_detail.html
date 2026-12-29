@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}
+  {% if station %}{{ station.name }} &middot; {% endif %}Bengaluru EV Charging
+{% endblock %}
+
+{% block content %}
+{% if db_error %}
+  <div class="alert alert-danger shadow-sm" role="alert">
+    <strong>Unable to load station details.</strong> {{ db_error }}
+  </div>
+  <a href="{{ url_for('stations.list_stations') }}" class="btn btn-outline-secondary">Back to Stations</a>
+{% elif station %}
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('stations.list_stations') }}">Stations</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ station.name }}</li>
+    </ol>
+  </nav>
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start mb-4 gap-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">{{ station.name }}</h1>
+      <p class="text-muted mb-1"><strong>Locality:</strong> {{ station.locality }}</p>
+      <p class="text-muted mb-0"><strong>Address:</strong> {{ station.address }}</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('stations.edit_station', station_id=station.station_id) }}" class="btn btn-outline-secondary">
+        Edit Station
+      </a>
+      <a href="{{ url_for('stations.create_point', station_id=station.station_id) }}" class="btn btn-primary">
+        + Add Charging Point
+      </a>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+      <h2 class="h5 fw-semibold mb-0">Charging Points</h2>
+    </div>
+    <div class="card-body p-0">
+      {% if points %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Point ID</th>
+                <th>Connector</th>
+                <th>Power (kW)</th>
+                <th>Status</th>
+                <th class="text-end">Operator Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in points %}
+                <tr>
+                  <td class="fw-semibold">#{{ p.point_id }}</td>
+                  <td>{{ p.connector_type }}</td>
+                  <td>{{ "%.2f"|format(p.power_kw) }} kW</td>
+                  <td>
+                    {% if p.operational_status == 'OPERATIONAL' %}
+                      <span class="badge status-badge-completed">OPERATIONAL</span>
+                    {% else %}
+                      <span class="badge status-badge-cancelled">OUT_OF_SERVICE</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end">
+                    <div class="d-inline-flex gap-2">
+                      <form
+                        method="post"
+                        action="{{ url_for('stations.update_point_status', station_id=station.station_id, point_id=p.point_id) }}"
+                      >
+                        {% if p.operational_status == 'OPERATIONAL' %}
+                          <input type="hidden" name="operational_status" value="OUT_OF_SERVICE">
+                          <button type="submit" class="btn btn-sm btn-outline-danger">Mark Out of Service</button>
+                        {% else %}
+                          <input type="hidden" name="operational_status" value="OPERATIONAL">
+                          <button type="submit" class="btn btn-sm btn-outline-success">Mark Operational</button>
+                        {% endif %}
+                      </form>
+                      <a
+                        href="{{ url_for('stations.edit_point', station_id=station.station_id, point_id=p.point_id) }}"
+                        class="btn btn-sm btn-outline-secondary"
+                      >Edit</a>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="p-3 text-muted">No charging points registered for this station yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+      <h2 class="h5 fw-semibold mb-0">Hourly Slot Availability</h2>
+      <form method="get" action="{{ url_for('stations.station_detail', station_id=station.station_id) }}" class="d-flex align-items-center gap-2">
+        <label for="slotDate" class="form-label mb-0 small text-muted">Date:</label>
+        <input type="date" id="slotDate" name="date" value="{{ selected_date }}" class="form-control form-control-sm">
+        <button type="submit" class="btn btn-sm btn-outline-primary">Show</button>
+      </form>
+    </div>
+    <div class="card-body">
+      {% if point_slots %}
+        {% for entry in point_slots %}
+          <div class="mb-4">
+            <h3 class="h6 fw-semibold mb-2">
+              Point #{{ entry.point.point_id }} &mdash; {{ entry.point.connector_type }} ({{ "%.2f"|format(entry.point.power_kw) }} kW)
+              {% if entry.point.operational_status != 'OPERATIONAL' %}
+                <span class="badge status-badge-cancelled ms-2">OUT_OF_SERVICE</span>
+              {% endif %}
+            </h3>
+            <div class="row g-2">
+              {% for slot in entry.hours %}
+                <div class="col-4 col-sm-3 col-md-2">
+                  {% if slot.available %}
+                    <a
+                      href="{{ url_for('reservations.create_reservation', point_id=entry.point.point_id, slot_start=slot.slot_param) }}"
+                      class="btn btn-sm btn-outline-success w-100"
+                    >
+                      {{ slot.label }}
+                    </a>
+                  {% elif slot.state == 'BOOKED' %}
+                    <span class="badge status-badge-booked w-100 py-2">{{ slot.label }} · Booked</span>
+                  {% elif slot.state == 'COMPLETED' %}
+                    <span class="badge status-badge-completed w-100 py-2">{{ slot.label }} · Done</span>
+                  {% else %}
+                    <span class="badge text-bg-secondary w-100 py-2">{{ slot.label }} · Offline</span>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted mb-0">Add a charging point to view hourly slot availability.</p>
+      {% endif %}
+      <p class="small text-muted mb-0">
+        All times are Bengaluru local time. Click an available hour to reserve that slot.
+      </p>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

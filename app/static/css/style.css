@@ -1,0 +1,66 @@
+/* Minimal custom styles layered on top of local Bootstrap 5 */
+
+:root {
+  --ev-bg: #f4f7f9;
+  --ev-brand: #0f4c5c;
+  --ev-accent: #1b8a6b;
+}
+
+body {
+  background-color: var(--ev-bg);
+  color: #1f2933;
+}
+
+.navbar-ev {
+  background-color: var(--ev-brand);
+}
+
+.stat-card {
+  border: 0;
+  border-top: 4px solid var(--ev-accent);
+  border-radius: 0.65rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.stat-card.stat-stations {
+  border-top-color: #0f4c5c;
+}
+
+.stat-card.stat-points {
+  border-top-color: #2563eb;
+}
+
+.stat-card.stat-operational {
+  border-top-color: #16a34a;
+}
+
+.stat-card.stat-energy {
+  border-top-color: #d97706;
+}
+
+.stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.status-badge-booked {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+.status-badge-completed {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.status-badge-cancelled {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.site-footer {
+  border-top: 1px solid #dbe2e8;
+  background-color: #ffffff;
+  font-size: 0.9rem;
+}
